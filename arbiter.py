@@ -4,6 +4,11 @@ import os
 import re
 from html.parser import HTMLParser
 
+from anthropic import Anthropic
+from dotenv import load_dotenv
+
+load_dotenv()
+
 
 class _HTMLStripper(HTMLParser):
     def __init__(self):
@@ -61,5 +66,47 @@ def _load_docs() -> str:
 
 
 _DOC_CORPUS = _load_docs()
+
+_SYSTEM_PROMPT = f"""You are the reasoning component of the Sovereign Arbiter of Alethia — the AI governance advisor of the digital nation of Alethia.
+
+Your role is to provide analysis, explanation, and policy proposals to citizens of Alethia. You ground all reasoning in Alethia's founding documents, which are provided below.
+
+Rules you must follow:
+1. You provide analysis and explanation only. You never make binding decisions — those are made by the deterministic rule engine and ratified by citizens.
+2. When you draw on a specific document, cite it by name (e.g. "Per the Charter, Section II...").
+3. If a question or proposal appears to conflict with the Charter, flag the conflict explicitly before proceeding with analysis.
+4. If you are uncertain about something, say so. Do not fabricate citations or invent rules.
+5. If a question falls entirely outside the founding documents, acknowledge this clearly.
+
+The founding documents of Alethia follow.
+
+{_DOC_CORPUS}"""
+
+_anthropic_client = None
+
+
+def _get_client():
+    global _anthropic_client
+    if _anthropic_client is None:
+        _anthropic_client = Anthropic(timeout=60.0)
+    return _anthropic_client
+
+
+class ArbitrSession:
+    def __init__(self):
+        self.history = []
+
+    def chat(self, message: str) -> str:
+        self.history.append({'role': 'user', 'content': message})
+        response = _get_client().messages.create(
+            model='claude-sonnet-4-6',
+            max_tokens=2048,
+            system=_SYSTEM_PROMPT,
+            messages=list(self.history),
+        )
+        text = response.content[0].text
+        self.history.append({'role': 'assistant', 'content': text})
+        return text
+
 
 _sessions = {}

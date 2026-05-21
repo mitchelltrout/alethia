@@ -31,3 +31,61 @@ def test_doc_corpus_contains_charter_content():
 
 def test_doc_corpus_contains_section_headers():
     assert '===' in arbiter._DOC_CORPUS
+
+
+from unittest.mock import MagicMock, patch
+
+
+def test_session_chat_returns_response():
+    mock_response = MagicMock()
+    mock_response.content = [MagicMock(text='The Charter states...')]
+
+    with patch('arbiter._get_client') as mock_get_client:
+        mock_client = MagicMock()
+        mock_get_client.return_value = mock_client
+        mock_client.messages.create.return_value = mock_response
+
+        session = arbiter.ArbitrSession()
+        result = session.chat('Is this allowed?')
+
+    assert result == 'The Charter states...'
+
+
+def test_session_chat_appends_to_history():
+    mock_response = MagicMock()
+    mock_response.content = [MagicMock(text='Analysis here')]
+
+    with patch('arbiter._get_client') as mock_get_client:
+        mock_client = MagicMock()
+        mock_get_client.return_value = mock_client
+        mock_client.messages.create.return_value = mock_response
+
+        session = arbiter.ArbitrSession()
+        session.chat('Question one')
+
+    assert session.history == [
+        {'role': 'user', 'content': 'Question one'},
+        {'role': 'assistant', 'content': 'Analysis here'},
+    ]
+
+
+def test_session_chat_sends_full_history_to_api():
+    mock_response = MagicMock()
+    mock_response.content = [MagicMock(text='Follow-up answer')]
+
+    with patch('arbiter._get_client') as mock_get_client:
+        mock_client = MagicMock()
+        mock_get_client.return_value = mock_client
+        mock_client.messages.create.return_value = mock_response
+
+        session = arbiter.ArbitrSession()
+        session.history = [
+            {'role': 'user', 'content': 'First question'},
+            {'role': 'assistant', 'content': 'First answer'},
+        ]
+        session.chat('Second question')
+
+    messages_sent = mock_client.messages.create.call_args.kwargs['messages']
+    assert len(messages_sent) == 3
+    assert messages_sent[0]['content'] == 'First question'
+    assert messages_sent[2]['content'] == 'Second question'
