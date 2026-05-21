@@ -1,7 +1,10 @@
 """Reasoning component of the Sovereign Arbiter of Alethia."""
 
+import json
 import os
 import re
+import uuid
+from datetime import datetime, timezone
 from html.parser import HTMLParser
 
 from anthropic import Anthropic
@@ -109,4 +112,26 @@ class ArbitrSession:
         return text
 
 
+LOG_PATH = os.path.join(BASE_DIR, 'arbiter_log.jsonl')
+
 _sessions = {}
+
+
+def session_chat(session_id, message: str):
+    if not session_id or session_id not in _sessions:
+        session_id = str(uuid.uuid4())
+        _sessions[session_id] = ArbitrSession()
+    response = _sessions[session_id].chat(message)
+    _append_log(session_id, message, response)
+    return session_id, response
+
+
+def _append_log(session_id: str, query: str, response: str) -> None:
+    entry = {
+        'timestamp': datetime.now(timezone.utc).isoformat(),
+        'session_id': session_id,
+        'query': query,
+        'response': response,
+    }
+    with open(LOG_PATH, 'a', encoding='utf-8') as f:
+        f.write(json.dumps(entry) + '\n')
