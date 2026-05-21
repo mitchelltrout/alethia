@@ -4,8 +4,6 @@ import os
 import re
 from html.parser import HTMLParser
 
-_sessions = {}
-
 
 class _HTMLStripper(HTMLParser):
     def __init__(self):
