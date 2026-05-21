@@ -19,3 +19,15 @@ def test_strip_html_skips_style_content():
 
 def test_strip_html_collapses_whitespace():
     assert arbiter._strip_html('<p>  Lots   of   spaces  </p>') == 'Lots of spaces'
+
+
+def test_doc_corpus_is_nonempty():
+    assert len(arbiter._DOC_CORPUS) > 1000
+
+
+def test_doc_corpus_contains_charter_content():
+    assert 'Charter' in arbiter._DOC_CORPUS
+
+
+def test_doc_corpus_contains_section_headers():
+    assert '===' in arbiter._DOC_CORPUS

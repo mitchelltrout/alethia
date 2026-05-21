@@ -1,5 +1,6 @@
 """Reasoning component of the Sovereign Arbiter of Alethia."""
 
+import os
 import re
 from html.parser import HTMLParser
 
@@ -32,3 +33,35 @@ def _strip_html(html: str) -> str:
     stripper = _HTMLStripper()
     stripper.feed(html)
     return stripper.get_text()
+
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+DOCUMENT_FILES = [
+    'welcome.html',
+    'charter.html',
+    'civic-guide.html',
+    'examination.html',
+    'founding-pathway.html',
+    'technical-specification.html',
+    'credential-specification.html',
+    'visual-identity-guide.html',
+]
+
+
+def _load_docs() -> str:
+    parts = []
+    for filename in DOCUMENT_FILES:
+        path = os.path.join(BASE_DIR, filename)
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding='utf-8') as f:
+            html = f.read()
+        label = filename.replace('.html', '').replace('-', ' ').title()
+        parts.append(f'=== {label} ===\n{_strip_html(html)}')
+    return '\n\n'.join(parts)
+
+
+_DOC_CORPUS = _load_docs()
+
+_sessions = {}
