@@ -1,1 +1,175 @@
-<!DOCTYPE html><html><head><title>The Arbiter</title></head><body></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Arbiter | The Library of Alethia</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="icon/alethia_favicon.svg" type="image/svg+xml">
+  <style>
+    body { padding-bottom: 0; }
+    .chat-wrap { max-width: 760px; margin: 0 auto; padding: 1.5rem 1.5rem 9rem; }
+    .arbiter-intro { background: #f9f7f1; border: 1px solid #d4c9a8; border-radius: 4px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; font-size: 0.92rem; line-height: 1.6; color: #444; }
+    .chat-history { display: flex; flex-direction: column; gap: 1.25rem; }
+    .chat-msg { max-width: 84%; line-height: 1.65; }
+    .chat-msg p { margin: 0 0 0.5em; }
+    .chat-msg p:last-child { margin-bottom: 0; }
+    .chat-msg-user { align-self: flex-end; background: #1a2744; color: #fff; padding: 0.65rem 1rem; border-radius: 4px; }
+    .chat-msg-arbiter { align-self: flex-start; }
+    .chat-msg-arbiter-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: .07em; color: #888; margin-bottom: 0.3rem; }
+    .chat-msg-arbiter-body { background: #f4f2ec; border: 1px solid #d4c9a8; padding: 0.75rem 1rem; border-radius: 4px; color: #222; }
+    .chat-thinking { align-self: flex-start; color: #999; font-style: italic; font-size: 0.9rem; padding: 0.5rem 0; }
+    .chat-input-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #e0d9c8; padding: 0.9rem 1.5rem 1.1rem; z-index: 100; }
+    .chat-input-inner { max-width: 760px; margin: 0 auto; display: flex; gap: 0.75rem; align-items: flex-end; }
+    .chat-textarea { flex: 1; resize: none; border: 1px solid #ccc; border-radius: 4px; padding: 0.55rem 0.8rem; font: inherit; font-size: 0.95rem; line-height: 1.5; min-height: 2.5rem; max-height: 10rem; overflow-y: auto; }
+    .chat-textarea:focus { outline: none; border-color: #1a2744; box-shadow: 0 0 0 2px rgba(26,39,68,.15); }
+    .chat-submit { background: #1a2744; color: #fff; border: none; border-radius: 4px; padding: 0.55rem 1.1rem; font: inherit; font-size: 0.9rem; cursor: pointer; white-space: nowrap; line-height: 1.5; }
+    .chat-submit:disabled { opacity: 0.45; cursor: not-allowed; }
+    .chat-disclaimer { text-align: center; font-size: 0.76rem; color: #aaa; margin-top: 0.4rem; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a href="index.html"><img src="icon/alethia_mark_reversed.svg" alt="The Alethia Mark" class="site-mark"></a>
+      <div class="site-title-block">
+        <span class="wordmark">ALETHIA</span>
+        <span class="pronunciation">ah &middot; LEE &middot; thee &middot; ah</span>
+        <span class="library-title">The Library of Alethia</span>
+      </div>
+    </div>
+    <div class="gold-rule"></div>
+  </header>
+  <main>
+    <div class="doc-header">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="index.html">The Library of Alethia</a>
+        <span class="breadcrumb-sep" aria-hidden="true">&#8250;</span>
+        <span>The Arbiter</span>
+      </nav>
+      <div class="doc-header-row">
+        <div class="doc-title-block">
+          <h1>The Arbiter</h1>
+          <p class="doc-subtitle">Governance reasoning and Charter analysis</p>
+        </div>
+      </div>
+    </div>
+    <div class="chat-wrap">
+      <div class="arbiter-intro">
+        The Arbiter is the reasoning component of Alethia&#8217;s governance system. Ask it to analyse a policy proposal, explain a provision of the Charter, or reason through a governance question. It draws on all founding documents. Its outputs are analysis only &#8212; not binding decisions.
+      </div>
+      <div class="chat-history" id="chat-history" role="log" aria-live="polite" aria-label="Conversation with the Arbiter"></div>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span class="footer-motto">Truth. Reason. Dignity.</span>
+    </div>
+  </footer>
+  <div class="chat-input-bar">
+    <div class="chat-input-inner">
+      <textarea class="chat-textarea" id="chat-input" rows="1"
+        placeholder="Ask the Arbiter a question about Alethian law or governance&#8230;"
+        aria-label="Message to the Arbiter"></textarea>
+      <button class="chat-submit" id="chat-submit" disabled>Ask</button>
+    </div>
+    <p class="chat-disclaimer">The Arbiter offers analysis and explanation. Its outputs are not binding decisions of Alethia.</p>
+  </div>
+  <script>
+    (function () {
+      var historyEl = document.getElementById('chat-history');
+      var input     = document.getElementById('chat-input');
+      var submitBtn = document.getElementById('chat-submit');
+      var sessionId = sessionStorage.getItem('arbiter_session_id') || null;
+      var busy      = false;
+
+      function autoResize() {
+        input.style.height = 'auto';
+        input.style.height = Math.min(input.scrollHeight, 160) + 'px';
+      }
+
+      input.addEventListener('input', function () {
+        autoResize();
+        submitBtn.disabled = input.value.trim().length === 0 || busy;
+      });
+
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          if (!submitBtn.disabled) submit();
+        }
+      });
+
+      submitBtn.addEventListener('click', submit);
+
+      function appendMessage(role, text) {
+        var el = document.createElement('div');
+        if (role === 'user') {
+          el.className = 'chat-msg chat-msg-user';
+          el.textContent = text;
+        } else {
+          el.className = 'chat-msg chat-msg-arbiter';
+          var label = document.createElement('div');
+          label.className = 'chat-msg-arbiter-label';
+          label.textContent = 'The Arbiter';
+          var body = document.createElement('div');
+          body.className = 'chat-msg-arbiter-body';
+          body.innerHTML = text
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/\n/g, '<br>');
+          el.appendChild(label);
+          el.appendChild(body);
+        }
+        historyEl.appendChild(el);
+        el.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        return el;
+      }
+
+      function submit() {
+        var message = input.value.trim();
+        if (!message || busy) return;
+        busy = true;
+        submitBtn.disabled = true;
+        input.value = '';
+        input.style.height = 'auto';
+
+        appendMessage('user', message);
+
+        var thinking = document.createElement('div');
+        thinking.className = 'chat-thinking';
+        thinking.textContent = 'The Arbiter is reasoning…';
+        historyEl.appendChild(thinking);
+        thinking.scrollIntoView({ behavior: 'smooth', block: 'end' });
+
+        fetch('/arbiter/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ session_id: sessionId, message: message })
+        })
+          .then(function (res) { return res.json(); })
+          .then(function (data) {
+            historyEl.removeChild(thinking);
+            if (data.error) {
+              appendMessage('arbiter', 'The Arbiter is temporarily unavailable. Please try again.');
+            } else {
+              sessionId = data.session_id;
+              sessionStorage.setItem('arbiter_session_id', sessionId);
+              appendMessage('arbiter', data.response);
+            }
+          })
+          .catch(function () {
+            historyEl.removeChild(thinking);
+            appendMessage('arbiter', 'The Arbiter is temporarily unavailable. Please try again.');
+          })
+          .finally(function () {
+            busy = false;
+            submitBtn.disabled = input.value.trim().length === 0;
+            input.focus();
+          });
+      }
+    })();
+  </script>
+</body>
+</html>
