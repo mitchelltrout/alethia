@@ -45,7 +45,7 @@ def test_session_chat_returns_response():
         mock_get_client.return_value = mock_client
         mock_client.messages.create.return_value = mock_response
 
-        session = arbiter.ArbitrSession()
+        session = arbiter.ArbiterSession()
         result = session.chat('Is this allowed?')
 
     assert result == 'The Charter states...'
@@ -60,7 +60,7 @@ def test_session_chat_appends_to_history():
         mock_get_client.return_value = mock_client
         mock_client.messages.create.return_value = mock_response
 
-        session = arbiter.ArbitrSession()
+        session = arbiter.ArbiterSession()
         session.chat('Question one')
 
     assert session.history == [
@@ -78,7 +78,7 @@ def test_session_chat_sends_full_history_to_api():
         mock_get_client.return_value = mock_client
         mock_client.messages.create.return_value = mock_response
 
-        session = arbiter.ArbitrSession()
+        session = arbiter.ArbiterSession()
         session.history = [
             {'role': 'user', 'content': 'First question'},
             {'role': 'assistant', 'content': 'First answer'},
@@ -118,7 +118,7 @@ def test_session_chat_reuses_existing_session(tmp_path, monkeypatch):
     mock_response.content = [MagicMock(text='Response')]
 
     existing_id = str(uuid_mod.uuid4())
-    arbiter._sessions[existing_id] = arbiter.ArbitrSession()
+    arbiter._sessions[existing_id] = arbiter.ArbiterSession()
 
     with patch('arbiter._get_client') as mock_get_client:
         mock_client = MagicMock()

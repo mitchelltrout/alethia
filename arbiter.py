@@ -59,10 +59,11 @@ def _load_docs() -> str:
     parts = []
     for filename in DOCUMENT_FILES:
         path = os.path.join(BASE_DIR, filename)
-        if not os.path.exists(path):
+        try:
+            with open(path, encoding='utf-8') as f:
+                html = f.read()
+        except FileNotFoundError:
             continue
-        with open(path, encoding='utf-8') as f:
-            html = f.read()
         label = filename.replace('.html', '').replace('-', ' ').title()
         parts.append(f'=== {label} ===\n{_strip_html(html)}')
     return '\n\n'.join(parts)
@@ -95,7 +96,7 @@ def _get_client():
     return _anthropic_client
 
 
-class ArbitrSession:
+class ArbiterSession:
     def __init__(self):
         self.history = []
 
@@ -120,7 +121,7 @@ _sessions = {}
 def session_chat(session_id, message: str):
     if not session_id or session_id not in _sessions:
         session_id = str(uuid.uuid4())
-        _sessions[session_id] = ArbitrSession()
+        _sessions[session_id] = ArbiterSession()
     response = _sessions[session_id].chat(message)
     _append_log(session_id, message, response)
     return session_id, response
