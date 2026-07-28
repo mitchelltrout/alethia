@@ -10,3 +10,10 @@ __pycache__/
 .dashboard/board.json
 
 docs/superpowers/plans/
+
+.claude/settings.local.json
+.superpowers/
+node_modules/
+.venv/
+.env.*
+!.env.example
