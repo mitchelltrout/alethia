@@ -8,3 +8,5 @@ __pycache__/
 *.jsonl
 
 .dashboard/board.json
+
+docs/superpowers/plans/
